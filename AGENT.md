@@ -5,6 +5,21 @@ Live backup snapshot: `minecraft-backup/` in this repo. Secrets are **not** in t
 (the repo is public) — an encrypted secrets archive is kept locally by the owner;
 its passphrase is held by the owner only and is intentionally not written here.
 
+Current live state (verified 2026-12-25 18:40 UTC):
+
+- Bedrock phone join **succeeded** at 18:40:08 UTC (player spawned in world) via
+  `lotion-spark.tun.ply.gg:19132` after clearing stale Geyser provider-state (see Pitfalls).
+- Java: ngrok `tcp 25565` (address rotates every restart; at snapshot `2.tcp.ngrok.io:23371`).
+- Bedrock: playit NetherNet tunnel `lotion-spark.tun.ply.gg:19132`, UDP allocation
+  `147.185.221.220:61459` at snapshot time — always re-check the dashboard/API on restore.
+- Geyser live config: `transport: nethernet`, `webrtc-port: 0`, signaling `nxs`
+  (token via private token file), `advertise-addresses: [147.185.221.220:61459]`,
+  `auth-type: floodgate`. Debug logging was left **on** on the live server for diagnosis;
+  the backup copy in this repo has debug set **off** — turn live debug off when the server is empty.
+- 1-button scripts live in `minecraft-backup/`: `restart-all.sh` (restart playit+Minecraft+ngrok
+  on the live server and print addresses) and `restore-all.sh` (fresh-runner restore from this
+  backup + optional encrypted secrets). Copy `restart-all.sh` to `/opt/minecraft/` on the server.
+
 ## What runs
 
 ```
@@ -96,6 +111,20 @@ Bedrock players join: **Play → Servers → Add Server** → tunnel domain (e.g
 
 ## Restart everything
 
+1-button (live server, kicks players + changes the ngrok address):
+
+```bash
+/opt/minecraft/restart-all.sh   # source: minecraft-backup/restart-all.sh in this repo
+```
+
+Fresh-runner restore (world + tunnel + everything):
+
+```bash
+bash minecraft-backup/restore-all.sh '<secrets-passphrase>'  # passphrase optional; see Backup / restore
+```
+
+Manual equivalent:
+
 ```bash
 tmux send-keys -t minecraft stop Enter   # graceful, wait ~10s
 systemctl restart playit                 # agent daemon (tunnels re-sync, check its log)
@@ -124,6 +153,11 @@ curl -s http://127.0.0.1:4040/api/tunnels | grep -o 'public_url[^,]*'
 
 - `white-list=true` + empty `whitelist.json` silently rejects everyone — keep
   `white-list=false` unless you actually maintain a whitelist (`/whitelist add <name>`, Bedrock via Floodgate `fwhitelist add <gamertag>`).
+- Changing the playit tunnel/token: also clear `plugins/Geyser-Spigot/nethernet/`
+  (provider-state + identity) while the server is stopped. Otherwise Geyser keeps
+  re-registering the old instance/URL (proven 2026-12-25: new token still showed the old
+  `lotion-fabrics` join URL + Bedrock joins failed with Terracotta/`InitialConnection-149`;
+  after clearing it, registration became the new `lotion-spark` instance and a phone joined).
 - `enforce-secure-profile=false` is required or Bedrock players can't chat.
 - `online-mode=false` (chosen for cracked/Floodgate joining): anyone can use any
   Java username — don't grant OP by name blindly.

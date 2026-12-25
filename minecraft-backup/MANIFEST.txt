@@ -1,20 +1,23 @@
 Minecraft backup snapshot
-Date (UTC): 2026-12-25 18:32
+Date (UTC): 2026-12-25 18:42 (refreshed after first successful Bedrock phone join at 18:40:08)
 Source: /opt/minecraft on GitHub Actions runner (Serveo alias tmpbc9dee2dc9f8d81b3907), via SSH as root
-Plain tarball sha256: 51ea5fae84684708be9fb5d56fb9d6d8c759a2828b3dabcedc1461b06d29bbe9
-Secrets tarball (pre-encryption) sha256: 38aca554f8298349681d14bfdda83a1406cec63d8d48428ba671698c9d23086a
-Secrets encrypted archive: stored LOCALLY only (not in this public repo), sha256: 237410d43a185283114dd96b6a1a4dba064b297cd485dd05d597a8f4bc660498
+Plain tarball sha256: 6517360454686aabae999b6009f3dd31992a75ddf507826153df1bedddde3d1e
+Secrets tarball (pre-encryption) sha256: d57cda3e68e9c77fa1b74c766eac00957ac6dad0233ffdaa725aeba756eceed5
+Secrets encrypted archive: stored LOCALLY only (not in this public repo) at /home/mc-secrets-backup.enc
+  sha256: 78b724efeb393f3c736087029de064da33a3ad37d57fc50a310499eeb1834c3a
+  (AES-256-CBC/PBKDF2, passphrase held by owner only, intentionally not written here)
 
 Contents (this folder, extracted from the plain tarball):
-- server.properties (management-server-secret=REDACTED), eula.txt, start.sh
+- server.properties (management-server-secret=REDACTED), eula.txt, start.sh, restart-all.sh, restore-all.sh
 - bukkit.yml, spigot.yml, purpur.yml, commands.yml, config/paper-global.yml, config/paper-world-defaults.yml
-- plugins/Geyser-Spigot/config.yml (token referenced as file:, no literal token)
+- plugins/Geyser-Spigot/config.yml (token referenced as file:, no literal token; debug modes set false in this copy)
 - plugins/floodgate/config.yml (no key.pem)
-- world/ (live copy taken while server was running; session.lock removed)
+- world/ (live copy taken while server was running after the first Bedrock join; session.lock removed)
 
 Excluded on purpose: server/plugin jars (re-download, see ../AGENT.md), logs,
 playit agent secret, ngrok authtoken, Geyser nethernet token, Floodgate key.pem,
-full server.properties management secret (all of those: encrypted local archive).
+Geyser nethernet identity/provider-state, full server.properties management secret
+(all of those: encrypted local archive above).
 
 Versions at snapshot time:
 - Purpur 26.3 build 2662 (api.purpurmc.org/v2/purpur/26.3/2662/download)
@@ -27,5 +30,8 @@ Tunnel info at snapshot time (verify in dashboards on restore; ngrok changes eve
 - Bedrock playit NetherNet tunnel: lotion-spark.tun.ply.gg:19132, UDP allocation 147.185.221.220:61459,
   origin 127.0.0.1:19132, Geyser transport nethernet, signaling nxs https://nethernet.playit.gg
 - Old tunnel lotion-fabrics.tun.ply.gg (agent offline after runner dump) is superseded by lotion-spark.
+- If you change tunnel/token, also clear plugins/Geyser-Spigot/nethernet/ while stopped
+  (stale provider-state keeps registering the old instance/URL — proven 2026-12-25).
 
 See ../AGENT.md for full setup, verification and restore steps.
+One-button scripts: restart-all.sh (live server), restore-all.sh (fresh runner).
