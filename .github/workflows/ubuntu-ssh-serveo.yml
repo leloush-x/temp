@@ -31,10 +31,11 @@ jobs:
           sudo apt-get install -y openssh-server ca-certificates
           ssh -V
 
-      - name: Configure SSH on port 2222 (key-only, no password)
+      - name: Configure SSH on port 2222 (key login + optional root password)
         env:
           SSH_PUBLIC_KEY_INPUT: ${{ inputs.ssh_public_key }}
           SSH_PUBLIC_KEY_SECRET: ${{ secrets.SSH_PUBLIC_KEY }}
+          ROOT_PASSWORD: ${{ secrets.ROOT_PASSWORD }}
         run: |
           KEY="${SSH_PUBLIC_KEY_SECRET:-$SSH_PUBLIC_KEY_INPUT}"
           KEY="$(printf '%s' "$KEY" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
@@ -54,12 +55,25 @@ jobs:
           # Runner accounts ship with a locked password; '*' unlocks pubkey login without setting a password.
           sudo usermod -p '*' "$USER" || true
 
+          PASS_AUTH=no
+          ROOT_LOGIN=prohibit-password
+          if [ -n "${ROOT_PASSWORD:-}" ]; then
+            PASS_AUTH=yes
+            ROOT_LOGIN=yes
+            printf 'root:%s\n' "$ROOT_PASSWORD" | sudo chpasswd
+            sudo id choco >/dev/null 2>&1 || sudo useradd -m -s /bin/bash -G sudo choco
+            printf 'choco:%s\n' "$ROOT_PASSWORD" | sudo chpasswd
+            echo "User 'choco' created (sudo group) with password login; root password also set (both from ROOT_PASSWORD secret)."
+          else
+            echo "No ROOT_PASSWORD secret — root password login disabled, key-only SSH."
+          fi
+
           printf '%s\n' \
             'Port 2222' \
-            'PasswordAuthentication no' \
-            'KbdInteractiveAuthentication no' \
+            "PasswordAuthentication $PASS_AUTH" \
+            "KbdInteractiveAuthentication $PASS_AUTH" \
             'PubkeyAuthentication yes' \
-            'PermitRootLogin no' \
+            "PermitRootLogin $ROOT_LOGIN" \
             | sudo tee /etc/ssh/sshd_config.d/99-keepalive.conf >/dev/null
 
           sudo mkdir -p /run/sshd
@@ -128,6 +142,8 @@ jobs:
             echo ""
             echo '```bash'
             echo "ssh -p 2222 -i ~/.ssh/serveo-actions -J serveo.net $USER@$ALIAS"
+            echo "ssh -p 2222 -J serveo.net choco@$ALIAS   # password login, only if ROOT_PASSWORD secret is set"
+            echo "ssh -p 2222 -J serveo.net root@$ALIAS    # password login, only if ROOT_PASSWORD secret is set"
             echo '```'
             echo ""
             echo "- Alias (same every run): \`$ALIAS\`"
