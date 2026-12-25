@@ -127,7 +127,7 @@ jobs:
             echo "## SSH via Serveo is UP"
             echo ""
             echo '```bash'
-            echo "ssh -i ~/.ssh/serveo-actions -J serveo.net $USER@$ALIAS"
+            echo "ssh -p 2222 -i ~/.ssh/serveo-actions -J serveo.net $USER@$ALIAS"
             echo '```'
             echo ""
             echo "- Alias (same every run): \`$ALIAS\`"
@@ -136,7 +136,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "=================================================="
-          echo "SSH ready: ssh -i ~/.ssh/serveo-actions -J serveo.net $USER@$ALIAS"
+          echo "SSH ready: ssh -p 2222 -i ~/.ssh/serveo-actions -J serveo.net $USER@$ALIAS"
           echo "To STOP: cancel this workflow run in the Actions tab."
           echo "=================================================="
 
