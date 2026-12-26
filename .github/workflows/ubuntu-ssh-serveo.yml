@@ -74,7 +74,7 @@ jobs:
             "KbdInteractiveAuthentication $PASS_AUTH" \
             'PubkeyAuthentication yes' \
             "PermitRootLogin $ROOT_LOGIN" \
-            | sudo tee /etc/ssh/sshd_config.d/99-keepalive.conf >/dev/null
+            | sudo tee /etc/ssh/sshd_config.d/00-keepalive.conf >/dev/null
 
           sudo mkdir -p /run/sshd
           sudo ssh-keygen -A
